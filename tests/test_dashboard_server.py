@@ -190,6 +190,28 @@ def test_dashboard_server_records_valid_client_events_and_rejects_bad_json(
     assert all(row.get("area") != "dashboard" for row in snapshot["activity"])
 
 
+def test_dashboard_server_rejects_invalid_utf8_events_without_recording_them(tmp_path, monkeypatch):
+    home = AlcoveHome.init(tmp_path / "home")
+    event = {
+        "action": "dashboard.route",
+        "metadata": {"route": "/tasks"},
+    }
+    responses = _serve_requests(
+        monkeypatch,
+        home,
+        [
+            _http_request("POST", "/events", b'{"summary":"\xff"}'),
+            _http_request("POST", "/events", json.dumps(event).encode("utf-8")),
+        ],
+    )
+
+    bad_status, _, _ = _parse_http_response(responses[0])
+    good_status, _, _ = _parse_http_response(responses[1])
+    assert bad_status.startswith("HTTP/1.0 400 ")
+    assert good_status == "HTTP/1.0 204 No Content"
+    assert DashboardModule(home=home).snapshot()["usage"]["dashboard"]["routes"] == {"/tasks": 1}
+
+
 def test_dashboard_server_rejects_foreign_origin_event_posts(tmp_path, monkeypatch):
     home = AlcoveHome.init(tmp_path / "home")
     event = {

@@ -95,7 +95,7 @@ def serve_dashboard(home: AlcoveHome, host: str = "127.0.0.1", port: int = 8765)
             raw = self.rfile.read(min(length, 16_384)) if length else b"{}"
             try:
                 payload = json.loads(raw.decode("utf-8"))
-            except json.JSONDecodeError:
+            except (UnicodeDecodeError, json.JSONDecodeError):
                 self.send_error(400)
                 return
             if not isinstance(payload, dict):
