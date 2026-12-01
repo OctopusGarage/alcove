@@ -402,6 +402,9 @@ local non-browser clients that do not send an `Origin` header. If you put the
 dashboard behind a reverse proxy, preserve the external `Host` header so browser
 event posts still match the page origin.
 
+Event request bodies must contain a UTF-8 JSON object. Malformed JSON or invalid
+UTF-8 returns HTTP 400 without recording an event.
+
 For a LAN-facing dashboard, keep Alcove bound to localhost and expose it through
 a local reverse proxy. This keeps the Alcove process private while letting nginx
 own the LAN port and hostname:
