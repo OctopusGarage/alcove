@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from alcove.application import AlcoveApplication
 from alcove.mcp_command_hints import command_hints_tool as command_hints_tool
 from alcove.mcp_context import McpInvocationContext, agent_payload
 from alcove.mcp_knowledge_requests import note_source_request, revise_knowledge_request
@@ -13,6 +12,9 @@ from alcove.mcp_planner_requests import routine_add_request, task_add_request
 from alcove.mcp_project_requests import project_add_request
 from alcove.mcp_prompt_requests import prompt_request
 from alcove.mcp_search_requests import search_request
+
+if TYPE_CHECKING:
+    from alcove.application import AlcoveApplication
 
 
 @dataclass(frozen=True)

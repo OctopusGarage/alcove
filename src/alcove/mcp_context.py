@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from alcove.application import AlcoveApplication
 from alcove.runtime import AlcoveRuntime
+
+if TYPE_CHECKING:
+    from alcove.application import AlcoveApplication
 
 
 def agent_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -26,6 +28,8 @@ class McpInvocationContext:
         self.default_home = default_home
 
     def app(self, workspace: str = "", home: str = "") -> AlcoveApplication:
+        from alcove.application import AlcoveApplication
+
         return AlcoveApplication(_runtime(workspace, home))
 
     def scoped_app(self, workspace: str = "", home: str = "") -> AlcoveApplication:

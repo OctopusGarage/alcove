@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from alcove.mcp_context import McpInvocationContext
 from alcove.mcp_registrar import McpToolRegistrar
-from alcove.radars import RadarModule
+
+if TYPE_CHECKING:
+    from alcove.radars import RadarModule
 
 
 def register_mcp_radar_tools(
@@ -13,21 +15,24 @@ def register_mcp_radar_tools(
 ) -> None:
     tool = registrar.tool
 
+    def radar(workspace: str, home: str) -> RadarModule:
+        from alcove.radars import RadarModule
+
+        return RadarModule(context.scoped_app(workspace, home).runtime.home)
+
     @tool
     def alcove_radar_proposal_list(
         status: str = "", home: str = "", workspace: str = ""
     ) -> dict[str, Any]:
         """List governed radar action proposals and their lifecycle states."""
-        app = context.scoped_app(workspace, home)
-        return RadarModule(app.runtime.home).proposal_list(status)
+        return radar(workspace, home).proposal_list(status)
 
     @tool
     def alcove_radar_proposal_get(
         proposal_id: str, home: str = "", workspace: str = ""
     ) -> dict[str, Any]:
         """Inspect one radar proposal, including its run and source provenance."""
-        app = context.scoped_app(workspace, home)
-        return RadarModule(app.runtime.home).proposal_get(proposal_id)
+        return radar(workspace, home).proposal_get(proposal_id)
 
     @tool
     def alcove_radar_proposal_generate(
@@ -38,10 +43,7 @@ def register_mcp_radar_tools(
         workspace: str = "",
     ) -> dict[str, Any]:
         """Extract proposals from an existing radar run without fetching or writing targets."""
-        app = context.scoped_app(workspace, home)
-        return RadarModule(app.runtime.home).proposal_generate(
-            radar_id, run_day, action_type=action_type
-        )
+        return radar(workspace, home).proposal_generate(radar_id, run_day, action_type=action_type)
 
     @tool
     def alcove_radar_proposal_accept(
@@ -57,13 +59,11 @@ def register_mcp_radar_tools(
         proposal_id: str, home: str = "", workspace: str = ""
     ) -> dict[str, Any]:
         """Reject a pending radar proposal."""
-        app = context.scoped_app(workspace, home)
-        return RadarModule(app.runtime.home).proposal_resolve(proposal_id, "rejected")
+        return radar(workspace, home).proposal_resolve(proposal_id, "rejected")
 
     @tool
     def alcove_radar_proposal_defer(
         proposal_id: str, home: str = "", workspace: str = ""
     ) -> dict[str, Any]:
         """Defer a pending radar proposal for later review."""
-        app = context.scoped_app(workspace, home)
-        return RadarModule(app.runtime.home).proposal_resolve(proposal_id, "deferred")
+        return radar(workspace, home).proposal_resolve(proposal_id, "deferred")

@@ -281,6 +281,18 @@ alcove global install --toolset kb --default-kb social_media_posts
 alcove global install --toolset full
 ```
 
+### Optional native stdio launcher for source installations
+
+After `uv sync`, run `tools/mcp-stdio/build` with a stable Rust toolchain.
+For a new client set the command to the absolute path of `tools/mcp-stdio/run`
+and pass only the arguments after `alcove serve --mcp`, including the original
+toolset, home and KB or workspace. For example, pass `--toolset lite`.
+The launcher uses this checkout's virtual environment, performs discovery
+against the real server and releases idle stateless backends. The lite server
+also skips external connector registration. Existing install commands, Hub
+and workspace routing, KB permissions and exposed tools stay the same.
+See [native stdio](../tools/mcp-stdio/README.md) for checks and rollback.
+
 ## Local Service
 
 The local service is the non-AI background layer. It can keep the dashboard

@@ -1,53 +1,52 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from alcove.mcp_context import agent_payload as _agent_payload
-from alcove.mcp_external_tools import register_mcp_external_tools
+from alcove.mcp_command_hints import command_hints_tool
 from alcove.mcp_global_tools import register_mcp_global_tools
 from alcove.mcp_managed_kb_tools import register_mcp_managed_kb_tools
 from alcove.mcp_planner_tools import register_mcp_planner_tools
-from alcove.mcp_radar_tools import register_mcp_radar_tools
 from alcove.mcp_registrar import McpToolRegistrar
 from alcove.mcp_search_requests import search_request
 
-from alcove.mcp_direct_tools import (
-    command_hints_tool,
-    gardener_tool,
-    get_topic_tool,
-    idea_archive_tool,
-    idea_edit_tool,
-    idea_promote_routine_tool,
-    idea_promote_tool,
-    inbox_peek_tool,
-    link_source_tool,
-    mount_list_tool,
-    note_source_tool,
-    okf_catalog_build_tool,
-    pin_add_tool,
-    pin_get_tool,
-    pin_rebuild_index_tool,
-    pin_render_html_tool,
-    pin_search_tool,
-    pin_update_tool,
-    project_add_tool,
-    project_find_tool,
-    prompt_get_tool,
-    prompt_rebuild_index_tool,
-    prompt_save_tool,
-    revise_knowledge_tool,
-    routine_add_tool,
-    routine_archive_tool,
-    routine_list_tool,
-    routine_materialize_due_tool,
-    routine_pause_tool,
-    routine_resume_tool,
-    search_tool,
-    task_add_tool,
-    task_digest_tool,
-    task_edit_tool,
-    task_list_tool,
-)
+if TYPE_CHECKING:
+    from alcove.mcp_direct_tools import (
+        gardener_tool,
+        get_topic_tool,
+        idea_archive_tool,
+        idea_edit_tool,
+        idea_promote_routine_tool,
+        idea_promote_tool,
+        inbox_peek_tool,
+        link_source_tool,
+        mount_list_tool,
+        note_source_tool,
+        okf_catalog_build_tool,
+        pin_add_tool,
+        pin_get_tool,
+        pin_rebuild_index_tool,
+        pin_render_html_tool,
+        pin_search_tool,
+        pin_update_tool,
+        project_add_tool,
+        project_find_tool,
+        prompt_get_tool,
+        prompt_rebuild_index_tool,
+        prompt_save_tool,
+        revise_knowledge_tool,
+        routine_add_tool,
+        routine_archive_tool,
+        routine_list_tool,
+        routine_materialize_due_tool,
+        routine_pause_tool,
+        routine_resume_tool,
+        search_tool,
+        task_add_tool,
+        task_digest_tool,
+        task_edit_tool,
+        task_list_tool,
+    )
 
 __all__ = [
     "command_hints_tool",
@@ -90,6 +89,17 @@ __all__ = [
 ]
 
 
+def __getattr__(name: str) -> Any:
+    """Keep direct helpers importable without loading them for stdio discovery."""
+    if name not in __all__:
+        raise AttributeError(name)
+    from alcove import mcp_direct_tools
+
+    helper = getattr(mcp_direct_tools, name)
+    globals()[name] = helper
+    return helper
+
+
 def create_mcp_server(
     default_workspace: str | None = None,
     default_home: str | None = None,
@@ -107,11 +117,18 @@ def create_mcp_server(
     context = registrar.context
     tool = registrar.tool
     registrar.register_shared_surfaces()
-    register_mcp_external_tools(registrar, context)
+    # The KB toolset includes link_source even though it has no mount tools.
+    if registrar.canonical_toolset != "lite":
+        from alcove.mcp_external_tools import register_mcp_external_tools
+
+        register_mcp_external_tools(registrar, context)
     register_mcp_global_tools(registrar, context)
     register_mcp_managed_kb_tools(registrar, context)
     register_mcp_planner_tools(registrar, context)
-    register_mcp_radar_tools(registrar, context)
+    if registrar.canonical_toolset != "kb":
+        from alcove.mcp_radar_tools import register_mcp_radar_tools
+
+        register_mcp_radar_tools(registrar, context)
 
     @tool
     def alcove_command_hints(

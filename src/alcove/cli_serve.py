@@ -3,9 +3,14 @@ from __future__ import annotations
 import argparse
 from typing import Any, Callable
 
-from alcove.dashboard_server import serve_dashboard
 from alcove.home import AlcoveHome
 from alcove.mcp_server import run_mcp_server
+
+
+def serve_dashboard(home: AlcoveHome, *, host: str, port: int) -> None:
+    from alcove.dashboard_server import serve_dashboard as run_dashboard
+
+    run_dashboard(home, host=host, port=port)
 
 
 def handle_serve_command(

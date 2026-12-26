@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
+cd "$here"
+cargo build --locked --release --target-dir target
+test -x "$here/../../.venv/bin/alcove" || { echo 'Run uv sync first.' >&2; exit 1; }

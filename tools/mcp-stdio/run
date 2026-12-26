@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
+launcher="$here/target/release/mcp-stdio"
+backend="$here/../../.venv/bin/alcove"
+if [ -x "$launcher" ]; then
+    exec "$launcher" -- "$backend" serve --mcp "$@"
+fi
+exec "$backend" serve --mcp "$@"

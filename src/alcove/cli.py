@@ -8,11 +8,29 @@ from typing import Any
 
 from alcove import __version__
 from alcove.cli_publish_parser import add_publish_parser
-from alcove.cli_registry import CliDispatchContext, dispatch_cli_command
 from alcove.cli_workspace_parser import add_workspace_parser
 from alcove.errors import AlcoveError, WorkspaceNotFoundError
 from alcove.runtime import AlcoveRuntime
 from alcove.workspace import Workspace
+
+
+def _add_serve_parser(sub: argparse._SubParsersAction[Any]) -> None:
+    serve = sub.add_parser("serve", help="Run Alcove local services")
+    serve.add_argument("--mcp", action="store_true", help="Run the MCP server over stdio")
+    serve.add_argument("--dashboard", action="store_true", help="Run the local dashboard server")
+    serve.add_argument("--workspace", default="")
+    serve.add_argument("--home", default="")
+    serve.add_argument("--kb", default="")
+    serve.add_argument("--toolset", default="full")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+
+
+def _serve_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="alcove")
+    parser.set_defaults(version=False)
+    _add_serve_parser(parser.add_subparsers(dest="command"))
+    return parser
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1018,15 +1036,7 @@ def build_parser() -> argparse.ArgumentParser:
     link_source.add_argument("--create-concept", action="store_true")
     link_source.add_argument("--json", action="store_true")
 
-    serve = sub.add_parser("serve", help="Run Alcove local services")
-    serve.add_argument("--mcp", action="store_true", help="Run the MCP server over stdio")
-    serve.add_argument("--dashboard", action="store_true", help="Run the local dashboard server")
-    serve.add_argument("--workspace", default="")
-    serve.add_argument("--home", default="")
-    serve.add_argument("--kb", default="")
-    serve.add_argument("--toolset", default="full")
-    serve.add_argument("--host", default="127.0.0.1")
-    serve.add_argument("--port", type=int, default=8765)
+    _add_serve_parser(sub)
 
     search = sub.add_parser("search", help="Search and browse knowledge")
     search.add_argument("query", nargs="?", default="")
@@ -1268,7 +1278,9 @@ def _health_runtime_from_args(args) -> AlcoveRuntime:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
+    # Stdio clients often start one process per session just to list tools.
+    tokens = sys.argv[1:] if argv is None else argv
+    parser = _serve_parser() if tokens[:2] == ["serve", "--mcp"] else build_parser()
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -1279,6 +1291,18 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command is None:
             return _argument_error(parser, "the following arguments are required: command")
+
+        if args.command == "serve" and args.mcp:
+            from alcove.cli_serve import handle_serve_command
+
+            return handle_serve_command(
+                args,
+                parser,
+                workspace_from_args=_workspace_from_args,
+                argument_error=_argument_error,
+            )
+
+        from alcove.cli_registry import CliDispatchContext, dispatch_cli_command
 
         def workspace_runtime(value: argparse.Namespace) -> AlcoveRuntime:
             return _runtime_from_args(value, require_workspace=True)
